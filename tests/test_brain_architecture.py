@@ -259,6 +259,41 @@ class BrainArchitectureTests(unittest.TestCase):
         finally:
             reloaded.shutdown()
 
+    def test_basal_ganglia_td_lambda_eligibility_traces(self) -> None:
+        bg = self.brain.basal_ganglia
+        # Turn 1: deep deliberation on a complex technical problem (caution=0.0, long prompt)
+        p1 = bg.select_policy(
+            "Please carefully analyze why our distributed queue backpressure drops messages under burst load.",
+            {"valence": 0.0, "arousal": 0.65, "caution": 0.0, "frustration": 0.0},
+            {"curiosity": 0.5},
+            uncertainty=0.35,
+        )["policy"]
+        self.assertEqual(p1, "deep_deliberate")
+
+        # Turn 2: neutral clarification/follow-up switches last_policy to direct_answer
+        p2 = bg.select_policy(
+            "Check node logs",
+            {"valence": 0.0, "arousal": 0.1, "caution": 0.0, "frustration": 0.0},
+            {"curiosity": 0.45},
+            uncertainty=0.2,
+        )["policy"]
+        self.assertEqual(p2, "direct_answer")
+        self.assertAlmostEqual(bg.eligibility["deep_deliberate"], 0.7, places=4)
+        self.assertAlmostEqual(bg.eligibility["direct_answer"], 1.0, places=4)
+
+        # Turn 3: delayed positive resolution credits both recent direct_answer and earlier deep_deliberate
+        rpe = bg.learn_from_outcome({"outcome_appraisal": 0.9})
+        self.assertGreater(rpe, 0.0)
+        self.assertGreater(bg.q_values["direct_answer"], 0.5)
+        self.assertGreater(bg.q_values["deep_deliberate"], 0.5)
+        self.assertGreater(bg.q_values["direct_answer"], bg.q_values["deep_deliberate"])
+
+        # Sleep clears eligibility traces while preserving learned Q-values.
+        saved_q = bg.q_values["deep_deliberate"]
+        self.brain.sleep()
+        self.assertEqual(bg.eligibility["deep_deliberate"], 0.0)
+        self.assertEqual(bg.q_values["deep_deliberate"], saved_q)
+
 
 if __name__ == "__main__":
     unittest.main()

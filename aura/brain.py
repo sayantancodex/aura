@@ -65,6 +65,7 @@ class Brain:
         """Trigger episodic-to-semantic sleep consolidation and homeostatic recovery."""
         report = self.consolidator.consolidate(llm=self.llm)
         self.drives.rest()
+        self.basal_ganglia.reset_traces()
         self.log.info("Sleep consolidation | report=%s | narrative=%s", report, self.self_model.self_narrative)
         return report
 

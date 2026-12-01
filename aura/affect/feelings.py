@@ -357,20 +357,64 @@ LEXICAL_FEELING_CUES: dict[str, tuple[str, ...]] = {
 
 NEGATIVE_LEXICAL_FEELINGS = {
     "Sadness",
+    "Sorrow",
+    "Grief",
     "Disappointment",
-    "Regret",
     "Anger",
     "Frustration",
+    "Hostility",
     "Hatred",
     "Fear",
     "Anxiety",
+    "Apprehension",
+    "Worry",
+    "Uneasiness",
     "Suspicion",
     "Shame",
+    "Guilt",
     "Self-doubt",
+    "Self-disappointment",
     "Confusion",
     "Boredom",
+    "Weariness",
+    "Fatigue",
+    "Friction",
     "Rejection",
+    "Distrust",
+    "Alienation",
+    "Distance",
+    "Resentment",
+    "Lack of motivation",
+    "Meaninglessness",
     "Existential anxiety",
+    "Painful recollection",
+    "Emotional exhaustion",
+    "Emotional overwhelm",
+}
+
+POSITIVE_HEDONIC_FEELINGS = {
+    "Happiness",
+    "Joy",
+    "Delight",
+    "Pleasure",
+    "Satisfaction",
+    "Relief",
+    "Gratitude",
+    "Pride",
+    "Excitement",
+    "Cheerfulness",
+    "Contentment",
+    "Love",
+    "Affection",
+    "Empathy",
+    "Warmth",
+    "Trust",
+    "Care",
+    "Confidence",
+    "Calmness",
+    "Composure",
+    "Safety",
+    "Acceptance",
 }
 
 OPPOSITE_ON_NEGATION: dict[str, str] = {
@@ -640,14 +684,14 @@ class FeelingEngine:
                 if anchor:
                     combined[anchor] = max(combined.get(anchor, 0.0), prob * 0.72)
 
-        # Synthesize complex/mixed feelings when positive and negative signals co-occur.
-        pos_hits = [k for k, val in combined.items() if k not in NEGATIVE_LEXICAL_FEELINGS and val >= 0.38]
-        neg_hits = [k for k, val in combined.items() if k in NEGATIVE_LEXICAL_FEELINGS and val >= 0.38]
+        # Synthesize complex/mixed feelings when genuinely positive hedonic and negative feelings co-occur.
+        pos_hits = [k for k, val in combined.items() if k in POSITIVE_HEDONIC_FEELINGS and val >= 0.42]
+        neg_hits = [k for k, val in combined.items() if k in NEGATIVE_LEXICAL_FEELINGS and val >= 0.42]
         if pos_hits and neg_hits:
-            self._boost(combined, "Ambivalence", 0.60)
-            self._boost(combined, "Conflictedness", 0.54)
-            self._boost(combined, "Bittersweetness", 0.48)
-            self._boost(combined, "Inner conflict", 0.46)
+            self._boost(combined, "Ambivalence", 0.62)
+            self._boost(combined, "Conflictedness", 0.56)
+            self._boost(combined, "Bittersweetness", 0.50)
+            self._boost(combined, "Inner conflict", 0.48)
 
         for name, impulse in combined.items():
             merged = clamp(max(next_intensities.get(name, 0.0), impulse))

@@ -21,7 +21,11 @@ def cosine_similarity(vec_a: list[float], vec_b: list[float]) -> float:
     return max(-1.0, min(1.0, dot / (norm_a * norm_b)))
 
 
-def _hash_embedding(text: str, dims: int = 64) -> list[float]:
+def _hash_embedding(
+    text: str,
+    dims: int = 256,
+    multi_granular: bool = True,
+) -> list[float]:
     """Lightweight local n-gram hash vector used when Ollama embeddings are unavailable."""
     vec = [0.0] * dims
     tokens = re.findall(r"[a-z0-9']+", text.lower())
@@ -33,6 +37,15 @@ def _hash_embedding(text: str, dims: int = 64) -> list[float]:
         if len(tok) >= 4:
             for i in range(len(tok) - 2):
                 features.append(tok[i : i + 3])
+            if multi_granular:
+                features.append(f"s:{tok[:4]}")
+                features.append(f"s:{tok[:5]}" if len(tok) >= 5 else f"s:{tok}")
+                if len(tok) >= 5:
+                    for i in range(len(tok) - 3):
+                        features.append(f"q:{tok[i : i + 4]}")
+    if multi_granular:
+        for a, b in zip(tokens, tokens[1:]):
+            features.append(f"bi:{a}_{b}")
     for feat in features:
         digest = hashlib.blake2b(feat.encode("utf-8"), digest_size=8).digest()
         idx = int.from_bytes(digest[:4], "little") % dims
